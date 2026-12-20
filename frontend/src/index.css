@@ -16,6 +16,13 @@
     min-height: 100vh;
     background-color: #f7f6f2;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #1e324a;
+    outline-offset: 2px;
+  }
 }
 
 .tabular-nums {

@@ -102,6 +102,12 @@ Open `http://localhost:5173`. Vite proxies `/api` requests to `http://127.0.0.1:
 ```bash
 backend/.venv/bin/pytest backend/tests -v
 ```
+Frontend tutorial regression test and production build:
+```bash
+cd frontend
+npm test
+npm run build
+```
 Tests cover:
 - Baseline seed integrity (5,000 attendees, 10 venues, 50 volunteers, 30 events, ₹5,00,000, 0 conflicts)
 - Venue capacity violation rejection
@@ -115,6 +121,8 @@ Tests cover:
 - Volunteer team unavailability
 - Honest `INFEASIBLE` reporting on budget overflow
 - Event delay + Undo + Reset simulation
+
+The frontend opens a quick tour for first-time visitors; use **Tour** in the header to replay it later.
 
 ---
 

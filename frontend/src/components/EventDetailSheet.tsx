@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect, useRef } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,6 +26,48 @@ export function EventDetailSheet({
   onClose: () => void;
   onMarkComplete?: (eventId: string) => void;
 }) {
+  const sheetRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!event) return;
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+    const handleKeyDown = (keyboardEvent: KeyboardEvent) => {
+      if (keyboardEvent.key === "Escape") {
+        keyboardEvent.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (keyboardEvent.key !== "Tab" || !sheetRef.current) return;
+      const focusable = sheetRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (keyboardEvent.shiftKey && document.activeElement === first) {
+        keyboardEvent.preventDefault();
+        last.focus();
+      } else if (!keyboardEvent.shiftKey && document.activeElement === last) {
+        keyboardEvent.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      previousFocus?.focus();
+    };
+  }, [event?.id]);
+
   if (!event) return null;
 
   const movedVenue = event.original_venue_id && event.assigned_venue_id !== event.original_venue_id;
@@ -36,8 +78,14 @@ export function EventDetailSheet({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="fixed inset-0 bg-ink/25" onClick={onClose} />
-      <aside className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-border bg-surface shadow-panel">
+      <div className="fixed inset-0 bg-ink/25" aria-hidden="true" onClick={onClose} />
+      <aside
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-detail-title"
+        className="relative z-10 flex h-full w-full min-w-0 max-w-[460px] flex-col border-l border-border bg-surface shadow-panel"
+      >
         {/* Top bar */}
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
@@ -52,14 +100,16 @@ export function EventDetailSheet({
               )}
               {event.is_demo_target && <Badge tone="navy">Demo Target</Badge>}
             </div>
-            <h2 className="mt-2 font-display text-[20px] font-medium leading-snug text-ink">
+            <h2 id="event-detail-title" className="mt-2 font-display text-[20px] font-medium leading-snug text-ink">
               {event.name}
             </h2>
             <p className="mt-0.5 text-[12px] text-ink-muted">{event.category}</p>
           </div>
           <button
+            ref={closeButtonRef}
+            type="button"
             onClick={onClose}
-            className="rounded p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
             aria-label="Close panel"
           >
             <X className="h-4 w-4" />
@@ -88,7 +138,7 @@ export function EventDetailSheet({
 
           {/* Schedule & Venue */}
           <div className="rounded-md border border-border bg-canvas/60 p-3.5 space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                 <Calendar className="h-3.5 w-3.5" /> Schedule
               </span>
@@ -96,7 +146,7 @@ export function EventDetailSheet({
                 Day {event.day} · {event.start_time}–{event.end_time} ({formatDuration(event.duration_minutes)})
               </span>
             </div>
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                 <MapPin className="h-3.5 w-3.5" /> Venue
               </span>
@@ -123,7 +173,7 @@ export function EventDetailSheet({
                 {event.status === "cancelled" ? "Cancelled" : `Day ${event.day} ${event.start_time}`}
               </div>
             )}
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
               <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                 <IndianRupee className="h-3.5 w-3.5" /> Total Cost
               </span>
@@ -218,7 +268,7 @@ export function EventDetailSheet({
         </div>
 
         {/* Footer actions */}
-        <div className="flex items-center justify-between gap-2 border-t border-border bg-canvas/50 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-canvas/50 px-4 py-3 sm:px-5">
           <div className="text-[11.5px] text-ink-muted">
             {event.is_locked ? (
               <span className="flex items-center gap-1 text-forest">
@@ -234,11 +284,11 @@ export function EventDetailSheet({
           </div>
           <div className="flex items-center gap-2">
             {!event.is_locked && event.status !== "cancelled" && onMarkComplete && (
-              <Button variant="forest" size="sm" onClick={() => onMarkComplete(event.id)}>
+              <Button variant="forest" size="sm" className="min-h-10" onClick={() => onMarkComplete(event.id)}>
                 <CheckCircle2 className="h-3.5 w-3.5" /> Mark Complete
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={onClose}>
+            <Button variant="outline" size="sm" className="min-h-10" onClick={onClose}>
               Close
             </Button>
           </div>

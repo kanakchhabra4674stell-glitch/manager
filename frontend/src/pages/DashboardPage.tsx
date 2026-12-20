@@ -359,8 +359,7 @@ export function DashboardPage({ onGlobalChange }: { onGlobalChange: () => void }
                 {data.upcoming_timeline.map((ev) => (
                   <tr
                     key={ev.id}
-                    onClick={() => setSelectedEvent(ev)}
-                    className="cursor-pointer transition-colors hover:bg-canvas/70"
+                    className="transition-colors hover:bg-canvas/70"
                   >
                     <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11.5px] text-ink-secondary">
                       D{ev.day} {ev.start_time}
@@ -368,7 +367,14 @@ export function DashboardPage({ onGlobalChange }: { onGlobalChange: () => void }
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-[10.5px] text-ink-muted">{ev.id}</span>
-                        <span className="font-medium text-ink">{ev.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEvent(ev)}
+                          className="text-left font-medium text-ink hover:text-navy focus-visible:outline-none focus-visible:underline"
+                          aria-label={`View details for ${ev.name}`}
+                        >
+                          {ev.name}
+                        </button>
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink-muted">
                         <span>{ev.category}</span>

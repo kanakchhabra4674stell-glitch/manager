@@ -362,10 +362,12 @@ export function SchedulePage({ onGlobalChange }: { onGlobalChange: () => void })
           </div>
           <div className="divide-y divide-border">
             {cancelledOnDay.map((ev) => (
-              <div
+              <button
+                type="button"
                 key={ev.id}
                 onClick={() => setSelectedEvent(ev)}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[12.5px] cursor-pointer hover:bg-canvas/70"
+                className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-left text-[12.5px] hover:bg-canvas/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy/40"
+                aria-label={`View cancelled event details for ${ev.name}`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -379,7 +381,7 @@ export function SchedulePage({ onGlobalChange }: { onGlobalChange: () => void })
                 <span className="font-mono text-[11.5px] text-ink-muted tabular-nums">
                   {ev.original_venue_id} · {slotToTime(ev.original_start_slot)} · {formatINR(ev.event_cost)}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         </Panel>

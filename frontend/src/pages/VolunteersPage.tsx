@@ -35,6 +35,7 @@ export function VolunteersPage({ onGlobalChange }: { onGlobalChange: () => void 
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const load = async () => {
+    if (!analytics) setLoading(true);
     try {
       setError(null);
       const [vols, an] = await Promise.all([api.getVolunteers(), api.getVolunteerAnalytics()]);
@@ -87,7 +88,16 @@ export function VolunteersPage({ onGlobalChange }: { onGlobalChange: () => void 
     }
   };
 
-  if (loading || !analytics) return <LoadingState label="Loading volunteer operations…" />;
+  if (loading) return <LoadingState label="Loading volunteer operations…" />;
+  if (!analytics) {
+    return (
+      <div className="space-y-4">
+        <PageHeader eyebrow="Volunteer Operations" title="Volunteer Operations" />
+        <AlertBanner tone="error">{error || "Volunteer operations could not be loaded."}</AlertBanner>
+        <Button variant="outline" onClick={load}>Try again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

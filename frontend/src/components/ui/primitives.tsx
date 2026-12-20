@@ -333,28 +333,32 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-ink/30" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
+      <div className="fixed inset-0 bg-ink/30" aria-hidden="true" onClick={onClose} />
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        aria-describedby={description ? "modal-description" : undefined}
         className={cn(
-          "relative z-10 w-full rounded-lg border border-border bg-surface shadow-panel",
+          "relative z-10 flex max-h-[calc(100vh-1rem)] max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-panel",
           maxWidth
         )}
       >
-        <div className="flex items-start justify-between border-b border-border px-5 py-3.5">
-          <div>
-            <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
-            {description && <p className="mt-0.5 text-[12px] text-ink-muted">{description}</p>}
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+          <div className="min-w-0">
+            <h2 id="modal-title" className="text-[15px] font-semibold text-ink">{title}</h2>
+            {description && <p id="modal-description" className="mt-0.5 text-[12px] text-ink-muted">{description}</p>}
           </div>
           <button
             onClick={onClose}
-            className="rounded p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[80vh] overflow-y-auto p-5">{children}</div>
+        <div className="min-h-0 overflow-y-auto p-4 sm:p-5">{children}</div>
       </div>
     </div>
   );

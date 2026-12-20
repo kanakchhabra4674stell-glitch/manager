@@ -16,14 +16,16 @@ import { SettingsPage } from "@/pages/SettingsPage";
 export default function App() {
   const [config, setConfig] = useState<FestivalConfig | null>(null);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [chromeError, setChromeError] = useState<string | null>(null);
 
   const refreshChrome = useCallback(async () => {
     try {
       const [c, a] = await Promise.all([api.getConfig(), api.getAlerts()]);
       setConfig(c);
       setAlerts(a);
-    } catch {
-      // keep existing chrome state if transient fetch fails
+      setChromeError(null);
+    } catch (error) {
+      setChromeError(error instanceof Error ? error.message : "Unable to refresh festival status.");
     }
   }, []);
 
@@ -35,13 +37,19 @@ export default function App() {
     try {
       await api.resolveAlert(id);
       await refreshChrome();
-    } catch {
-      // ignore
+    } catch (error) {
+      setChromeError(error instanceof Error ? error.message : "Unable to dismiss this alert.");
     }
   };
 
   return (
-    <AppLayout config={config} alerts={alerts} onResolveAlert={handleResolveAlert}>
+    <AppLayout
+      config={config}
+      alerts={alerts}
+      chromeError={chromeError}
+      onRetryChrome={refreshChrome}
+      onResolveAlert={handleResolveAlert}
+    >
       <Routes>
         <Route path="/" element={<DashboardPage onGlobalChange={refreshChrome} />} />
         <Route path="/schedule" element={<SchedulePage onGlobalChange={refreshChrome} />} />
