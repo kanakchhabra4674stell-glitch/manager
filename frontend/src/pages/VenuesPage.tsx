@@ -113,7 +113,7 @@ export function VenuesPage({ onGlobalChange }: { onGlobalChange: () => void }) {
                   <AlertBanner tone="error">{v.unavailable_reason}</AlertBanner>
                 )}
 
-                <div className="grid grid-cols-4 gap-2 rounded-md border border-border bg-canvas/60 px-3 py-2 text-center">
+                <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-canvas/60 px-3 py-2 text-center sm:grid-cols-4">
                   <div>
                     <p className="text-[10.5px] uppercase tracking-wider text-ink-muted">Capacity</p>
                     <p className="font-semibold tabular-nums text-ink">{v.capacity}</p>

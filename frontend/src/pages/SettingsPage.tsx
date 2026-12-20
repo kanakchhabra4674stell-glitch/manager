@@ -26,21 +26,31 @@ export function SettingsPage({ onGlobalChange }: { onGlobalChange: () => void })
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
 
+  const loadConfig = async () => {
+    setLoading(true);
+    try {
+      const c = await api.getConfig();
+      setConfig(c);
+      setWeights({
+        weight_completed: c.weight_completed,
+        weight_priority: c.weight_priority,
+        weight_stability: c.weight_stability,
+        weight_venue_fit: c.weight_venue_fit,
+        weight_budget_efficiency: c.weight_budget_efficiency,
+      });
+      setMsg(null);
+    } catch (error) {
+      setMsg({
+        tone: "error",
+        text: error instanceof Error ? error.message : "Failed to load settings.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    api
-      .getConfig()
-      .then((c) => {
-        setConfig(c);
-        setWeights({
-          weight_completed: c.weight_completed,
-          weight_priority: c.weight_priority,
-          weight_stability: c.weight_stability,
-          weight_venue_fit: c.weight_venue_fit,
-          weight_budget_efficiency: c.weight_budget_efficiency,
-        });
-      })
-      .catch((e) => setMsg({ tone: "error", text: e.message }))
-      .finally(() => setLoading(false));
+    loadConfig();
   }, []);
 
   const saveWeights = async (e: React.FormEvent) => {
@@ -81,7 +91,16 @@ export function SettingsPage({ onGlobalChange }: { onGlobalChange: () => void })
     }
   };
 
-  if (loading || !config) return <LoadingState label="Loading settings…" />;
+  if (loading) return <LoadingState label="Loading settings…" />;
+  if (!config) {
+    return (
+      <div className="space-y-4">
+        <PageHeader eyebrow="Engine Configuration" title="Settings" />
+        <AlertBanner tone="error">{msg?.text || "Settings could not be loaded."}</AlertBanner>
+        <Button variant="outline" onClick={loadConfig}>Try again</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -169,11 +188,11 @@ export function SettingsPage({ onGlobalChange }: { onGlobalChange: () => void })
             <div className="divide-y divide-border text-[12.5px]">
               <div className="flex justify-between px-4 py-2.5">
                 <span className="text-ink-muted">Festival</span>
-                <span className="font-medium text-ink">{config.name}</span>
+                <span className="min-w-0 break-words text-right font-medium text-ink">{config.name}</span>
               </div>
               <div className="flex justify-between px-4 py-2.5">
                 <span className="text-ink-muted">Institution</span>
-                <span className="text-right font-medium text-ink">{config.institution}</span>
+                <span className="min-w-0 break-words text-right font-medium text-ink">{config.institution}</span>
               </div>
               <div className="flex justify-between px-4 py-2.5">
                 <span className="text-ink-muted">Attendees</span>

@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Bell,
+  BookOpen,
   Building2,
   CalendarClock,
   Check,
@@ -21,6 +22,8 @@ import type { AlertItem, FestivalConfig } from "@/types/festival";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
 import { formatTimestamp } from "@/lib/format";
+import { shouldShowTutorial, TutorialDialog } from "@/components/layout/TutorialDialog";
+import { AlertBanner, Button } from "@/components/ui/primitives";
 
 const NAV_ITEMS = [
   { to: "/", label: "Command Center", icon: LayoutDashboard },
@@ -37,18 +40,68 @@ const NAV_ITEMS = [
 export function AppLayout({
   config,
   alerts,
+  chromeError,
+  onRetryChrome,
   onResolveAlert,
   children,
 }: {
   config: FestivalConfig | null;
   alerts: AlertItem[];
+  chromeError: string | null;
+  onRetryChrome: () => void;
   onResolveAlert: (id: number) => void;
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const location = useLocation();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const tutorialButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (shouldShowTutorial()) setTutorialOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    mobileCloseRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const drawer = document.querySelector<HTMLElement>('[aria-label="Primary navigation"]');
+      const focusable = drawer?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
+
+  const closeTutorial = useCallback(() => {
+    setTutorialOpen(false);
+  }, []);
 
   const unresolved = alerts.filter((a) => !a.resolved);
   const simState = config?.simulation_state || "baseline";
@@ -74,16 +127,24 @@ export function AppLayout({
         </div>
         {isMobile ? (
           <button
-            onClick={() => setMobileOpen(false)}
-            className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
+            ref={isMobile ? mobileCloseRef : undefined}
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              menuButtonRef.current?.focus();
+            }}
+            className="flex h-10 w-10 items-center justify-center rounded text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
+            aria-label="Close navigation menu"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : (
           <button
+            type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden rounded p-1 text-ink-muted hover:bg-surface hover:text-ink lg:block"
+            className="hidden h-10 w-10 items-center justify-center rounded text-ink-muted hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 lg:flex"
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
           </button>
@@ -98,9 +159,14 @@ export function AppLayout({
             <NavLink
               key={to}
               to={to}
-              onClick={() => isMobile && setMobileOpen(false)}
+              onClick={() => {
+                if (isMobile) {
+                  setMobileOpen(false);
+                  menuButtonRef.current?.focus();
+                }
+              }}
               className={cn(
-                "group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                "group flex min-h-10 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40",
                 isActive
                   ? "bg-surface text-ink shadow-subtle border border-border"
                   : "text-ink-secondary hover:bg-surface/65 hover:text-ink border border-transparent",
@@ -163,8 +229,17 @@ export function AppLayout({
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-ink/30" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 h-full w-[248px]">{sidebarContent(true)}</aside>
+          <div
+            className="fixed inset-0 bg-ink/30"
+            aria-hidden="true"
+            onClick={() => {
+              setMobileOpen(false);
+              menuButtonRef.current?.focus();
+            }}
+          />
+          <aside id="primary-navigation" role="dialog" aria-modal="true" aria-label="Primary navigation" className="relative z-10 h-full w-[84vw] max-w-[280px]">
+            {sidebarContent(true)}
+          </aside>
         </div>
       )}
 
@@ -174,11 +249,15 @@ export function AppLayout({
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur-sm lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
+              ref={menuButtonRef}
+              type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded p-1.5 text-ink-secondary hover:bg-surface-muted lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 lg:hidden"
               aria-label="Open menu"
+              aria-expanded={mobileOpen}
+              aria-controls={mobileOpen ? "primary-navigation" : undefined}
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -193,7 +272,7 @@ export function AppLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {/* Festival Status & Simulation State */}
             <div className="hidden items-center gap-1.5 md:flex">
               <Badge tone="forest">
@@ -212,14 +291,28 @@ export function AppLayout({
               )}
             </div>
 
+            <button
+              ref={tutorialButtonRef}
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2 text-[12px] font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40 sm:px-2.5"
+              aria-label="Open FestRescue tutorial"
+              aria-haspopup="dialog"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Tour</span>
+            </button>
+
             {/* Notifications */}
             <div className="relative">
               <button
+                type="button"
                 onClick={() => setNotifOpen((o) => !o)}
-                className="relative flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink-secondary hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy/40"
                 aria-label="Operational alerts"
+                aria-expanded={notifOpen}
               >
-                <Bell className="h-4 w-4" />
+                <Bell className="h-4 w-4" aria-hidden="true" />
                 {unresolved.length > 0 && (
                   <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-crimson px-1 font-mono text-[9.5px] font-semibold text-white">
                     {unresolved.length}
@@ -299,10 +392,29 @@ export function AppLayout({
         </header>
 
         {/* Page Content */}
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 lg:px-6">
+        <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-3 py-4 sm:px-4 sm:py-5 lg:px-6">
+          {chromeError && (
+            <AlertBanner
+              tone="error"
+              title="Unable to refresh festival status"
+              className="mb-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>{chromeError}</span>
+                <Button variant="outline" size="sm" onClick={onRetryChrome}>
+                  Retry
+                </Button>
+              </div>
+            </AlertBanner>
+          )}
           {children}
         </main>
       </div>
+      <TutorialDialog
+        open={tutorialOpen}
+        onClose={closeTutorial}
+        returnFocusRef={tutorialButtonRef}
+      />
     </div>
   );
 }

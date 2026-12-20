@@ -182,8 +182,7 @@ export function EventsPage({ onGlobalChange }: { onGlobalChange: () => void }) {
               {filtered.map((ev) => (
                 <tr
                   key={ev.id}
-                  onClick={() => setSelectedEvent(ev)}
-                  className="cursor-pointer transition-colors hover:bg-canvas/70"
+                  className="transition-colors hover:bg-canvas/70"
                 >
                   <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11.5px] text-ink-muted">
                     <span className="inline-flex items-center gap-1">
@@ -192,7 +191,14 @@ export function EventsPage({ onGlobalChange }: { onGlobalChange: () => void }) {
                     </span>
                   </td>
                   <td className="px-3 py-2.5">
-                    <p className="font-medium text-ink">{ev.name}</p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEvent(ev)}
+                      className="text-left font-medium text-ink hover:text-navy focus-visible:outline-none focus-visible:underline"
+                      aria-label={`View details for ${ev.name}`}
+                    >
+                      {ev.name}
+                    </button>
                     <p className="text-[11px] text-ink-muted">
                       {ev.category}
                       {ev.speaker_name ? ` · ${ev.speaker_name}` : ""}
@@ -252,7 +258,7 @@ export function EventsPage({ onGlobalChange }: { onGlobalChange: () => void }) {
               placeholder="e.g., Systems Observability Lightning Talks"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block font-medium text-ink-secondary">Category</label>
               <Select
@@ -279,7 +285,7 @@ export function EventsPage({ onGlobalChange }: { onGlobalChange: () => void }) {
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block font-medium text-ink-secondary">Day</label>
               <Select
@@ -317,7 +323,7 @@ export function EventsPage({ onGlobalChange }: { onGlobalChange: () => void }) {
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block font-medium text-ink-secondary">Attendees</label>
               <Input
@@ -349,7 +355,7 @@ export function EventsPage({ onGlobalChange }: { onGlobalChange: () => void }) {
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block font-medium text-ink-secondary">Venue</label>
               <Select
