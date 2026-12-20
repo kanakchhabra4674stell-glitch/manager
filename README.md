@@ -147,16 +147,28 @@ The frontend opens a quick tour for first-time visitors; use **Tour** in the hea
 
 ## Deployment
 
-### Database
-By default, the backend uses SQLite (`backend/festrescue.db`). For production, set `DATABASE_URL` to a PostgreSQL or Supabase connection string (both `postgres://` and `postgresql://` are supported).
+### Deploy the frontend and backend together (Render)
+The repository includes a Render Blueprint that creates both the FastAPI backend and the React frontend in one setup:
 
-### Backend (Render / Railway)
+1. In the [Render Dashboard](https://dashboard.render.com), choose **New → Blueprint**.
+2. Connect this repository (or your fork) and select `render.yaml`.
+3. Choose **Apply** to create `festrescue-api` and `festrescue-web`.
+
+The Blueprint builds the frontend with the backend's public URL, configures the API health check and client-side routes, and allows the frontend's `onrender.com` origin through the backend CORS policy. Later pushes to the connected branch deploy the services through the same Blueprint.
+
+### Database
+The Blueprint does not create a database. The backend defaults to SQLite (`backend/festrescue.db`), which is not durable across Render instance replacements. For persistent production data, set `DATABASE_URL` to a PostgreSQL or Supabase connection string (both `postgres://` and `postgresql://` are supported).
+
+### Separate deployments
+If you prefer separate hosting providers, configure the backend and frontend individually:
+
+#### Backend (Render / Railway)
 - Root directory: `backend`
 - Build command: `pip install -r requirements.txt`
 - Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - Optional env vars: `DATABASE_URL`, `CORS_ORIGINS`
 
-### Frontend (Vercel / Netlify)
+#### Frontend (Vercel / Netlify)
 - Root directory: `frontend`
 - Build command: `npm run build`
 - Output directory: `dist`
